@@ -1,0 +1,22 @@
+{
+  "name": "one-folder-drive",
+  "version": "0.1.0",
+  "description": "Unofficial. Lets Claude work in one Proton Drive folder that you choose, read-only unless you allow changes.",
+  "author": { "name": "vjlomocso-glitch" },
+  "license": "Unlicense",
+  "keywords": ["proton-drive", "cloud-storage", "mcp"],
+  "userConfig": {
+    "folder": {
+      "type": "string",
+      "title": "Proton Drive folder",
+      "description": "The one folder Claude may use, starting with /my-files/, for example /my-files/Claude. Not /my-files itself.",
+      "required": true
+    },
+    "allow_changes": {
+      "type": "boolean",
+      "title": "Allow changes",
+      "description": "Off: Claude can only list, search, read and download. On: Claude can also upload, rename, move and trash inside the folder.",
+      "default": false
+    }
+  }
+}

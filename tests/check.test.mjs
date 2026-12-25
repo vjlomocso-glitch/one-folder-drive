@@ -1,0 +1,21 @@
+// node --test tests/check.test.mjs : the setup check against each problem, with a made-up stand-in for Proton's tool. Needs no account.
+import { test } from "node:test"; import assert from "node:assert"; import { spawnSync } from "node:child_process";
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path";
+const D = mkdtempSync(join(tmpdir(), "one-folder-check-")); const T = "/my-files/Claude";
+mkdirSync(join(D, "scripts")); for (const f of ["check.mjs", "settings.mjs"]) cpSync(join("scripts", f), join(D, "scripts", f));
+const server = (version) => { mkdirSync(join(D, "node_modules/proton-drive-mcp"), { recursive: true }); writeFileSync(join(D, "node_modules/proton-drive-mcp/package.json"), JSON.stringify({ version })); };
+const tool = (version, info, code = 0) => { const p = join(D, "tool"); writeFileSync(p, `#!/bin/sh\nif [ "$1" = version ]; then echo '${version}'; exit 0; fi\necho '${info}'\nexit ${code}\n`); chmodSync(p, 0o755); return p; };
+const GOOD = "Proton Drive CLI cli-drive@0.9.0+1", FOLDER = '{"type":"folder"}';
+const check = (bin, folder = T) => { const r = spawnSync(process.execPath, [join(D, "scripts/check.mjs"), folder], { env: { PATH: "/usr/bin:/bin", HOME: D, ...(bin ? { PROTON_DRIVE_BIN: bin } : {}) }, encoding: "utf8" }); return { code: r.status, first: /PROBLEM  .*/.exec(r.stdout)?.[0] ?? r.stdout.trim().split("\n").pop() }; };
+const expect = (name, want, code, prepare, folder) => test(name, () => { server("1.14.2"); const r = check(prepare(), folder); assert.equal(r.code, code, r.first); assert.match(r.first, want); });
+expect("all fine", /Everything is ready/, 0, () => tool(GOOD, FOLDER));
+expect("tool missing", /isn't installed, or isn't where Claude looks/, 1, () => undefined);
+expect("older tool", /is version 0\.7\.2/, 1, () => tool("Proton Drive CLI cli-drive@0.7.2+1", FOLDER));
+expect("newer tool", /is version 1\.0\.0/, 1, () => tool("Proton Drive CLI cli-drive@1.0.0+1", FOLDER));
+expect("another program", /didn't say which version/, 1, () => tool("hello", FOLDER));
+expect("not signed in", /You aren't signed in/, 1, () => tool(GOOD, "You need to login first", 1));
+expect("folder missing", /doesn't exist in Proton Drive/, 1, () => tool(GOOD, "Node not found", 1));
+expect("a file, not a folder", /is a file, not a folder/, 1, () => tool(GOOD, '{"type":"file"}'));
+expect("no folder chosen", /No folder is chosen yet/, 1, () => tool(GOOD, FOLDER), "");
+expect("whole drive", /can't be all of My files/, 1, () => tool(GOOD, FOLDER), "/my-files");
+expect("wrong server version", /The server is version 1\.13\.0/, 1, () => { server("1.13.0"); return tool(GOOD, FOLDER); });

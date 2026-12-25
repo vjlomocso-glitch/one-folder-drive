@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "drive": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/start-server.mjs"],
+      "env": {
+        "ONE_FOLDER_DRIVE_FOLDER": "${user_config.folder}",
+        "ONE_FOLDER_DRIVE_ALLOW_CHANGES": "${user_config.allow_changes}"
+      }
+    }
+  }
+}
